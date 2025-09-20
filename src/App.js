@@ -1,4 +1,3 @@
-
 import React,{useState,useEffect} from 'react';
 import ReactDom from'react-dom';
 import "./style.css";
@@ -16,33 +15,53 @@ function App(){
     const[strategyCount,setstrategyCount]=useState(0);
     const[startF,setStartF]=useState(false);
     const[strategyChoise,setStrategyChoise]=useState([]);
-    
+    // ongoingSchemesをuseStateで管理
+    const [ongoingSchemes, setOngoingSchemes] = useState([]);
+
     //画面に表示する内容
     const[strategyOrder,setStrategyOrder]=useState("")
     const[strategyTitle,setStrategyTitle]=useState("");
     const[strategyText,setStrategyText]=useState("");
     const[strategyImage,setStrategyImage]=useState("");
+    const[strategyType,setStrategyType]=useState("");
+    const[enemyPower,setEnemyPower]=useState(10);
+    // strategyList, strategyChoise, strategyCount は既存の変数と仮定
+    const currentStrategy = strategyList[strategyChoise[strategyCount]];
 
     //一番最初に読み込まれた場合
     useEffect(()=>{
         if(startF){
-            setStrategyOrder("第"+(strategyCount+1)+"計略")
-            setStrategyTitle(strategyList[strategyChoise[strategyCount]].Title)
-            setStrategyText(strategyList[strategyChoise[strategyCount]].Text)
-            setStrategyImage(strategyList[strategyChoise[strategyCount]].Image)
+            reflectionStrategy()
         }
     },[startF])
 
     //２回目以降に読み込まれた場合
     useEffect(()=>{
         if(startF){
-            setStrategyOrder("第"+(strategyCount+1)+"計略")
-            setStrategyTitle(strategyList[strategyChoise[strategyCount]].Title)
-            setStrategyText(strategyList[strategyChoise[strategyCount]].Text)
-            setStrategyImage(strategyList[strategyChoise[strategyCount]].Image)
+            reflectionStrategy()
         }
     },[strategyCount])
 
+    //計略を画面に反映する関数
+    function reflectionStrategy(){
+        setStrategyOrder("第"+(strategyCount+1)+"計略")
+        setStrategyTitle(strategyList[strategyChoise[strategyCount]].Title)
+        setStrategyText(strategyList[strategyChoise[strategyCount]].Text)
+        setStrategyType(strategyList[strategyChoise[strategyCount]].Type)
+        setStrategyImage(strategyList[strategyChoise[strategyCount]].Image)
+
+        // 持続計略の追加
+        if (currentStrategy && currentStrategy.Type === "Ongoning Schem") {
+            setOngoingSchemes(prev => {
+                // 重複追加防止
+                if (prev.find(s => s.Id === currentStrategy.Id)) return prev;
+                return [...prev, currentStrategy];
+            });
+            console.log("持続計略が追加されました;",currentStrategy);
+        }
+    }
+
+    //計略実行をクリックした時の関数
     function clickStrategyActivate(){
         
         //初めて計略実行が読み込まれた場合
@@ -60,7 +79,7 @@ function App(){
                 if(list.includes(randomNum)==false){
                     //パワーを追加
                     powerSum=powerSum+strategyList[randomNum].Power
-                    if(powerSum<4){
+                    if(powerSum<enemyPower){
                         list.push(randomNum)
                         i++
                     }
@@ -80,6 +99,7 @@ function App(){
             console.log(strategyCount)
         }else{
             setstrategyCount(0)
+            console.log(strategyImage)
         }
         
         setStartF(true)
@@ -99,19 +119,44 @@ function App(){
                     <div>
                         <button onClick={()=>clickStrategyActivate()}>計略実行</button>
                         <div>{strategyOrder}</div>
+                        <div>{strategyType}</div>
                         <div>{strategyTitle}</div>
                         <div>{strategyText}</div>
-                        <div></div>
+                        {strategyImage && <img src={strategyImage} alt="" />}
                     </div>
 
                 </TabPanel>
 
                 <TabPanel>
-                    <div>持続計略</div>
+                    
+                    <ul>
+                        {ongoingSchemes.length === 0 && <li>持続計略はありません</li>}
+                        {ongoingSchemes.map(scheme => (
+                            <li key={scheme.Id}>
+                                <div>{scheme.Title}</div>
+                                <div>{scheme.Text}</div>
+                                {scheme.Image && <img src={scheme.Image} alt={scheme.Title} style={{maxWidth:'120px'}} />}
+                                <button onClick={() => setOngoingSchemes(prev => prev.filter(s => s.Id !== scheme.Id))}>
+                                    削除
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 </TabPanel>
 
                 <TabPanel>
-                    <div>設定</div>
+    
+                    <div style={{marginTop: '16px'}}>
+                        <label htmlFor="enemyPowerInput">敵パワー: </label>
+                            <input
+                                id="enemyPowerInput"
+                                type="number"
+                                min="1"
+                                value={enemyPower}
+                                onChange={e => setEnemyPower(Number(e.target.value))}
+                                style={{width: '60px', marginLeft: '8px'}}
+                            />
+                        </div>
                 </TabPanel>
               </Tabs>
             </div>
